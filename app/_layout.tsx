@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { useFonts, JosefinSans_400Regular, JosefinSans_700Bold } from '@expo-google-fonts/josefin-sans';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import ConvexProvider from '../components/ConvexProvider';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -21,5 +22,9 @@ export default function RootLayout() {
     return null;
   }
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <ConvexProvider>
+      <Stack screenOptions={{ headerShown: false }} />
+    </ConvexProvider>
+  );
 }

@@ -1,7 +1,10 @@
+import { Id } from "../convex/_generated/dataModel";
+
 export type Todo = {
-  id: string;
+  _id: Id<"todos">;
   text: string;
   completed: boolean;
+  order: number;
 };
 
 export type Filter = 'All' | 'Active' | 'Completed';

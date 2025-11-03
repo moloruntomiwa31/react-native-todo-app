@@ -18,7 +18,7 @@ export default function TodoList({ todos, theme, onToggle, onDelete, onReorder, 
     <View style={[styles.container, { backgroundColor: theme.card }]}>
       <DraggableFlatList
         data={todos}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => item._id}
         renderItem={(props) => <TodoItem {...props} theme={theme} onToggle={onToggle} onDelete={onDelete} />}
         onDragEnd={({ data }) => onReorder(data)}
       />

@@ -22,7 +22,7 @@ export default function TodoItem({ item, drag, isActive, theme, onToggle, onDele
         <TouchableOpacity
           onLongPress={drag}
           disabled={isActive}
-          onPress={() => onToggle(item.id)}
+          onPress={() => onToggle(item._id)}
           style={styles.checkCircle}
         >
           <View style={[styles.circle, item.completed && styles.circleChecked, { borderColor: theme.border }]}>
@@ -32,7 +32,7 @@ export default function TodoItem({ item, drag, isActive, theme, onToggle, onDele
         <Text style={[styles.text, { color: theme.text }, item.completed && styles.completed]}>
           {item.text}
         </Text>
-        <TouchableOpacity onPress={() => onDelete(item.id)}>
+        <TouchableOpacity onPress={() => onDelete(item._id)}>
           <Ionicons name="close" size={20} color={theme.icon} />
         </TouchableOpacity>
       </Animated.View>

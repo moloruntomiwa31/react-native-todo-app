@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { View, Text, StyleSheet, StatusBar } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "../convex/_generated/api";
 import Header from "../components/Header";
 import TodoInput from "../components/TodoInput";
 import TodoList from "../components/TodoList";
@@ -11,66 +13,56 @@ import { lightTheme, darkTheme } from "../components/theme";
 
 export default function Index() {
 	const [isDark, setIsDark] = useState(false);
-	const [todos, setTodos] = useState<Todo[]>([]);
 	const [input, setInput] = useState("");
 	const [filter, setFilter] = useState<Filter>("All");
-	const [isLoading, setIsLoading] = useState(true);
+
+	const todos = useQuery(api.todos.list) ?? [];
+	const addTodo = useMutation(api.todos.add);
+	const toggleTodo = useMutation(api.todos.toggle);
+	const deleteTodo = useMutation(api.todos.remove);
+	const clearCompletedMutation = useMutation(api.todos.clearCompleted);
+	const reorderMutation = useMutation(api.todos.reorder);
 
 	useEffect(() => {
-		loadData();
+		loadTheme();
 	}, []);
 
 	useEffect(() => {
-		if (!isLoading) {
-			saveData();
-		}
-	}, [todos, isDark]);
+		saveTheme();
+	}, [isDark]);
 
-	const loadData = async () => {
+	const loadTheme = async () => {
 		try {
-			const [savedTodos, savedTheme] = await Promise.all([
-				AsyncStorage.getItem("todos"),
-				AsyncStorage.getItem("theme"),
-			]);
-			if (savedTodos) setTodos(JSON.parse(savedTodos));
+			const savedTheme = await AsyncStorage.getItem("theme");
 			if (savedTheme) setIsDark(savedTheme === "dark");
 		} catch (e) {}
-		setIsLoading(false);
 	};
 
-	const saveData = async () => {
+	const saveTheme = async () => {
 		try {
-			await Promise.all([
-				AsyncStorage.setItem("todos", JSON.stringify(todos)),
-				AsyncStorage.setItem("theme", isDark ? "dark" : "light"),
-			]);
+			await AsyncStorage.setItem("theme", isDark ? "dark" : "light");
 		} catch (e) {}
 	};
 
 	const theme = isDark ? darkTheme : lightTheme;
 
-	const addTodo = () => {
+	const handleAddTodo = () => {
 		if (input.trim()) {
-			setTodos([
-				{ id: Date.now().toString(), text: input, completed: false },
-				...todos,
-			]);
+			addTodo({ text: input });
 			setInput("");
 		}
 	};
 
-	const toggleTodo = (id: string) => {
-		setTodos(
-			todos.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
-		);
+	const handleToggleTodo = (id: string) => {
+		toggleTodo({ id: id as any });
 	};
 
-	const deleteTodo = (id: string) => {
-		setTodos(todos.filter((t) => t.id !== id));
+	const handleDeleteTodo = (id: string) => {
+		deleteTodo({ id: id as any });
 	};
 
-	const clearCompleted = () => {
-		setTodos(todos.filter((t) => !t.completed));
+	const handleClearCompleted = () => {
+		clearCompletedMutation({});
 	};
 
 	const filteredTodos = todos.filter((t) => {
@@ -82,21 +74,8 @@ export default function Index() {
 	const itemsLeft = todos.filter((t) => !t.completed).length;
 
 	const handleReorder = (data: Todo[]) => {
-		if (filter === "All") setTodos(data);
-		else {
-			const updated = [...todos];
-			data.forEach((item, idx) => {
-				const origIdx = updated.findIndex((t) => t.id === item.id);
-				if (origIdx !== -1) {
-					updated.splice(origIdx, 1);
-					updated.splice(idx, 0, item);
-				}
-			});
-			setTodos(updated);
-		}
+		reorderMutation({ ids: data.map(t => t._id) });
 	};
-
-	if (isLoading) return null;
 
 	return (
 		<GestureHandlerRootView style={{ flex: 1 }}>
@@ -104,15 +83,15 @@ export default function Index() {
 				<StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 				<Header isDark={isDark} onToggleTheme={() => setIsDark(!isDark)} />
 				<View style={styles.content}>
-					<TodoInput value={input} onChangeText={setInput} onSubmit={addTodo} theme={theme} />
+					<TodoInput value={input} onChangeText={setInput} onSubmit={handleAddTodo} theme={theme} />
 					<TodoList
 						todos={filteredTodos}
 						theme={theme}
-						onToggle={toggleTodo}
-						onDelete={deleteTodo}
+						onToggle={handleToggleTodo}
+						onDelete={handleDeleteTodo}
 						onReorder={handleReorder}
 						itemsLeft={itemsLeft}
-						onClearCompleted={clearCompleted}
+						onClearCompleted={handleClearCompleted}
 					/>
 					<FilterTabs filter={filter} onFilterChange={setFilter} theme={theme} />
 					<Text style={[styles.hint, { color: theme.muted }]}>Drag and drop to reorder list</Text>
